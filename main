@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz-e-Bangla 🌸</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body {
+    font-family: 'Nunito', sans-serif;
+    margin:0; padding:0;
+    background: linear-gradient(135deg, #FFF0F5, #E0FFFF);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    overflow:hidden;
+}
+.container {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    padding: 30px;
+    max-width: 500px;
+    width: 90%;
+    text-align:center;
+    position: relative;
+}
+h1 { color: #FF69B4; margin-bottom:10px; }
+.question { font-size: 1.2em; margin-bottom:20px; color:#333; }
+.options button {
+    display:block;
+    width:100%;
+    margin:10px 0;
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    background:#FFD1DC;
+    color:#333;
+    font-size:1em;
+    cursor:pointer;
+    transition:0.3s;
+    position:relative;
+}
+.options button:hover { background:#FFB6C1; }
+.timer {
+    font-size: 1.2em;
+    margin-bottom:20px;
+    color:#FF69B4;
+}
+.hidden { display:none; }
+.score-card {
+    background:#FFF0F5;
+    border-radius:20px;
+    padding:20px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    animation: pop 0.5s ease forwards;
+    position: relative;
+    overflow:hidden;
+}
+.score-card h2 { color:#FF69B4; margin-bottom:10px; }
+.score-card p { font-size:1em; margin:5px 0; }
+
+@keyframes pop { 0% { transform: scale(0.5); opacity:0; } 100% { transform: scale(1); opacity:1; } }
+
+/* Sparkle animation */
+.sparkle {
+    position:absolute;
+    width:12px; height:12px;
+    background: #FFD1DC;
+    border-radius:50%;
+    animation: sparkleAnim 1s linear infinite;
+    pointer-events:none;
+}
+@keyframes sparkleAnim {
+    0% { transform: translateY(0) scale(0.5); opacity:1; }
+    50% { transform: translateY(-20px) scale(1); opacity:0.7; }
+    100% { transform: translateY(-40px) scale(0); opacity:0; }
+}
+
+/* Timer bar */
+.timer-bar {
+    height:8px;
+    background:#FFB6C1;
+    border-radius:4px;
+    margin-bottom:20px;
+    transition:width 1s linear;
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <h1>Quiz-e-Bangla 🌸</h1>
+    <div id="intro">
+        <p>বাংলাদেশি সাধারণ জ্ঞান কুইজ! ২০ সেকেন্ড টাইমার থাকবে প্রতিটি প্রশ্নে।</p>
+        <button onclick="startQuiz()">শুরু করুন 🐱</button>
+    </div>
+
+    <div id="quiz" class="hidden">
+        <div class="timer-bar" id="timer-bar"></div>
+        <div class="timer" id="timer">20</div>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+    </div>
+
+    <div id="score-container" class="hidden">
+        <div class="score-card" id="score-card">
+            <h2>অভিনন্দন! 🌸</h2>
+            <p id="final-score"></p>
+            <p id="rank"></p>
+            <button onclick="restartQuiz()">পুনরায় খেলা শুরু করুন 🐾</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const questions = [
+    {q:"বাংলাদেশের সংবিধান কত সালে প্রণীত হয়?", options:["১৯৭১","১৯৭২","১৯৭৫","১৯৭৮"], answer:1},
+    {q:"“সোনার বাংলা” কবিতাটি কার রচনা?", options:["কাজী নজরুল ইসলাম","জীবনানন্দ দাশ","রবীন্দ্রনাথ ঠাকুর","আল মাহমুদ"], answer:2},
+    {q:"বাংলাদেশের সবচেয়ে বড় জেলা আয়তনের দিক থেকে কোনটি?", options:["রাঙ্গামাটি","দিনাজপুর","কক্সবাজার","সিলেট"], answer:0},
+    {q:"মুক্তিযুদ্ধের সময় অস্থায়ী সরকার কোথায় গঠিত হয়েছিল?", options:["আগরতলা","কুষ্টিয়া","মুজিবনগর","শিলিগুড়ি"], answer:2},
+    {q:"বাংলাদেশের প্রথম নারী প্রধানমন্ত্রী কে?", options:["শেখ হাসিনা","খালেদা জিয়া","সৈয়দা সাজেদা চৌধুরী","রোকেয়া রহমান"], answer:1},
+    {q:"বাংলা ক্যালেন্ডারের প্রথম মাস কোনটি?", options:["জ্যৈষ্ঠ","চৈত্র","বৈশাখ","আশ্বিন"], answer:2},
+    {q:"বাংলাদেশের সর্বউচ্চ পর্বতচূড়া কোনটি?", options:["কেওক্রাডং","তাজিংডং","চিম্বুক","রাঙামাটি পাহাড়"], answer:1},
+    {q:"“বিদ্রোহী” কবিতার রচয়িতা কে?", options:["সুকান্ত ভট্টাচার্য","কাজী নজরুল ইসলাম","জীবনানন্দ দাশ","শামসুর রাহমান"], answer:1},
+    {q:"বাংলাদেশের জাতীয় মসজিদ কোনটি?", options:["বাইতুল মোকাররম","শাহী মসজিদ","তারাগঞ্জ মসজিদ","সাত গম্বুজ মসজিদ"], answer:0},
+    {q:"বঙ্গবন্ধু শেখ মুজিবুর রহমান কত সালে জন্মগ্রহণ করেন?", options:["১৯১৯","১৯২০","১৯২১","১৯২২"], answer:1},
+    {q:"বাংলাদেশের সবচেয়ে বড় সমুদ্র সৈকত কোনটি?", options:["কুয়াকাটা","কক্সবাজার","পতেঙ্গা","ইনানি"], answer:1},
+    {q:"মুক্তিযুদ্ধে বাংলাদেশের প্রথম রাষ্ট্রপতি কে ছিলেন?", options:["শেখ মুজিবুর রহমান","সৈয়দ নজরুল ইসলাম","তাজউদ্দীন আহমদ","খন্দকার মোশতাক আহমদ"], answer:0},
+    {q:"“কপালকুণ্ডলা” উপন্যাসের লেখক কে?", options:["বঙ্কিমচন্দ্র চট্টোপাধ্যায়","রবীন্দ্রনাথ ঠাকুর","শরৎচন্দ্র চট্টোপাধ্যায়","বিভূতিভূষণ বন্দ্যোপাধ্যায়"], answer:0},
+    {q:"বাংলাদেশের জাতীয় ফল কোনটি?", options:["কাঁঠাল","আম","লিচু","কলা"], answer:0},
+    {q:"১৯৫২ সালের ভাষা আন্দোলনে প্রথম শহীদ হন কে?", options:["সালাম","বরকত","রফিক","জব্বার"], answer:2},
+    {q:"বাংলাদেশের প্রথম ডিজিটাল স্যাটেলাইটের নাম কী?", options:["বঙ্গবন্ধু স্যাটেলাইট-১","জয় বাংলা স্যাটেলাইট","পদ্মা স্যাটেলাইট","সোনার বাংলা স্যাটেলাইট"], answer:0},
+    {q:"বাংলাদেশের স্বাধীনতার ঘোষণা প্রথম কে পাঠ করেন?", options:["জিয়াউর রহমান","শেখ মুজিবুর রহমান","তাজউদ্দীন আহমদ","কর্নেল তাহের"], answer:0},
+    {q:"বাংলাদেশের জাতীয় কবি কে?", options:["রবীন্দ্রনাথ ঠাকুর","কাজী নজরুল ইসলাম","জীবনানন্দ দাশ","শামসুর রাহমান"], answer:1},
+    {q:"বাংলাদেশের সবচেয়ে বড় নদী কোনটি?", options:["পদ্মা","মেঘনা","যমুনা","ব্রহ্মপুত্র"], answer:3},
+    {q:"বাংলাদেশের জাতীয় ফুল কোনটি?", options:["গোলাপ","গাঁদা","শাপলা","কদম"], answer:2},
+];
+
+let currentQ = 0;
+let score = 0;
+let timer = 20;
+let interval;
+
+const intro = document.getElementById('intro');
+const quiz = document.getElementById('quiz');
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const timerEl = document.getElementById('timer');
+const timerBar = document.getElementById('timer-bar');
+const scoreContainer = document.getElementById('score-container');
+const finalScoreEl = document.getElementById('final-score');
+const rankEl = document.getElementById('rank');
+
+function startQuiz() {
+    intro.classList.add('hidden');
+    quiz.classList.remove('hidden');
+    showQuestion();
+}
+
+function showQuestion() {
+    timer = 20;
+    timerEl.textContent = timer;
+    timerBar.style.width = '100%';
+    interval = setInterval(updateTimer,1000);
+    const q = questions[currentQ];
+    questionEl.textContent = q.q;
+    optionsEl.innerHTML = '';
+    q.options.forEach((opt, i)=>{
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.onclick = ()=>checkAnswer(i, btn);
+        optionsEl.appendChild(btn);
+    });
+}
+
+function updateTimer() {
+    timer--;
+    timerEl.textContent = timer;
+    timerBar.style.width = (timer*5)+'%';
+    if(timer <= 0){
+        clearInterval(interval);
+        nextQuestion();
+    }
+}
+
+function checkAnswer(selected, btn){
+    clearInterval(interval);
+    // Sparkle effect
+    for(let i=0;i<10;i++){
+        const sparkle = document.createElement('div');
+        sparkle.className='sparkle';
+        sparkle.style.left = Math.random()*100+'%';
+        sparkle.style.top = Math.random()*100+'%';
+        btn.appendChild(sparkle);
+        setTimeout(()=>{sparkle.remove();},1000);
+    }
+    if(selected === questions[currentQ].answer){
+        score++;
+        btn.style.background = '#90EE90'; // green for correct
+    } else {
+        btn.style.background = '#FF7F7F'; // red for wrong
+    }
+    setTimeout(nextQuestion,800);
+}
+
+function nextQuestion(){
+    currentQ++;
+    if(currentQ < questions.length){
+        showQuestion();
+    }else{
+        endQuiz();
+    }
+}
+
+function endQuiz(){
+    quiz.classList.add('hidden');
+    scoreContainer.classList.remove('hidden');
+    finalScoreEl.textContent = `আপনি ${score} / ${questions.length} পয়েন্ট অর্জন করেছেন।`;
+    let rank = '';
+    const percent = (score/questions.length)*100;
+    if(percent <= 50) rank='Smart Sprout 🌱';
+    else if(percent <= 90) rank='Brainy Blossom 🌸';
+    else rank='Master of Bangla Knowledge 👑';
+    rankEl.textContent = rank;
+}
+
+function restartQuiz(){
+    score=0;
+    currentQ=0;
+    scoreContainer.classList.add('hidden');
+    intro.classList.remove('hidden');
+}
+</script>
+
+</body>
+</html>
